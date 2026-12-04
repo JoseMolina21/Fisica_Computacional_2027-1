@@ -1,41 +1,45 @@
-# Unidad 09 — Matrices
+# Unidad 09 — Sistemas de ecuaciones lineales
 
 ## Temas
 - **Física computacional:** por qué el álgebra lineal aparece en todos
-  lados en física; los dos grandes problemas del tema, sistemas de
-  ecuaciones lineales $A\mathbf{x} = \mathbf{b}$ y el problema de
-  eigenvalores $A\mathbf{v} = \lambda\mathbf{v}$; análisis de error
-  *a priori*: normas de vectores y de matrices, número de condición
-  para sistemas lineales, número de condición para eigenvalores
-  simples y sensibilidad de los eigenvectores; solución de sistemas
+  lados en física; el problema $A\mathbf{x} = \mathbf{b}$; análisis de
+  error *a priori*: normas de vectores y de matrices y número de
+  condición para sistemas lineales; solución de sistemas
   triangulares (sustitución hacia adelante y hacia atrás) y conteo de
   operaciones; eliminación gaussiana y descomposición LU (Doolittle),
   su costo, y cómo reutilizar LU para muchos lados derechos (la
   inversa, el número de condición y el determinante); inestabilidad
   sin mal condicionamiento y pivoteo parcial; el método iterativo de
-  Jacobi; el problema de eigenvalores numéricamente (diagonalización,
-  por qué no usar el polinomio característico), el método de la
-  potencia, el cociente de Rayleigh y el método de la potencia
-  inversa con desplazamiento.
-- Corresponde a las secciones 4.1 a 4.4.2 del libro de Gezerlis.
+  Jacobi.
+- La mayor parte de este material se ha tomado de las secciones 4.1 a
+  4.3 de [1] (de la 4.2, solo la parte de sistemas lineales).
+- El otro gran problema del álgebra lineal, el de eigenvalores
+  $A\mathbf{v} = \lambda\mathbf{v}$, está en la
+  [unidad 10](../10_valores_y_vectores_propios/).
 
 ## Notación
 
-Los índices van de $0$ a $n-1$, como en el libro y en Python. Las
+Los índices van de $0$ a $n-1$, como en Python. Las
 matrices se escriben con mayúsculas ($A$, $L$, $U$) y los vectores en
 negritas minúsculas ($\mathbf{x}$, $\mathbf{b}$). Cuando hace falta,
 los dos índices de un elemento se separan con una coma: $A_{1,n-1}$.
 
-En el código, una matriz es una **lista de listas** (un renglón por
-sublista, `A[i][j]`) y un vector es una lista simple (`x[i]`). Es el
-mismo formato que guarda la clase `Matrix` de la práctica 2 en su
-atributo `.data`. En este tema **no usamos NumPy**: todos los métodos
+En el código, una matriz es un objeto de la clase `Matrix` de la
+práctica 2 ([`fiscomp/matrices.py`](../../fiscomp/matrices.py)) y un
+vector es una lista simple (`x[i]`). `Matrix` guarda los elementos en
+su atributo `.data`, una lista de listas (un renglón por sublista), y
+`A[i][j]` da el elemento del renglón `i`, columna `j`, igual que con
+una lista de listas: así el código se parece a las fórmulas. Para
+sumar, restar, multiplicar o transponer matrices se usan las
+operaciones de `Matrix` (`A + B`, `A - B`, `A * B`, `A.transpose()`)
+y la identidad es `Identity(n)`. En este tema **no usamos NumPy**: todos los métodos
 se programan desde cero.
 
 ## Motivación: ejemplos de física
 
-El álgebra lineal aparece en casi todas las áreas de la física. Tres
-ejemplos de licenciatura, que no requieren cómputo pesado pero sí
+El álgebra lineal aparece en casi todas las áreas de la física. Dos
+ejemplos de licenciatura (un tercero, los momentos principales de
+inercia, abre la [unidad 10](../10_valores_y_vectores_propios/)), que no requieren cómputo pesado pero sí
 usan los mismos conceptos que vamos a necesitar:
 
 **1. Rotaciones en dos dimensiones.** Rotar el punto
@@ -83,33 +87,7 @@ $4\times 4$
 
 cuya matriz tampoco es simétrica en general.
 
-**3. Momentos principales de inercia.** Para un cuerpo rígido que rota
-alrededor de un eje arbitrario, el tensor de inercia es
-
-```math
-I_{\alpha\beta} = \int \rho(\mathbf{r})\left(\delta_{\alpha\beta}\, r^2 - r_\alpha r_\beta\right) d^3r,
-\qquad
-I = \begin{pmatrix}
-I_{xx} & I_{xy} & I_{xz} \\
-I_{yx} & I_{yy} & I_{yz} \\
-I_{zx} & I_{zy} & I_{zz}
-\end{pmatrix},
-```
-
-con $\rho$ la densidad de masa y $\alpha, \beta$ componentes
-cartesianas. Los elementos de la diagonal son los momentos de inercia
-y los de fuera, los productos de inercia; por su definición, esta
-matriz sí es simétrica ($I_{xy} = I_{yx}$). Existe un sistema de
-coordenadas, los **ejes principales**, en el que los productos de
-inercia se anulan y el tensor es diagonal,
-$I_P = \mathrm{diag}(I_0, I_1, I_2)$, con $I_0, I_1, I_2$ los
-**momentos principales de inercia**. Encontrar los ejes principales
-equivale a **diagonalizar** una matriz $3\times 3$: es un problema de
-eigenvalores.
-
-## Los dos problemas a resolver
-
-### Sistemas de ecuaciones lineales
+## El problema
 
 Tenemos $n$ incógnitas $x_i$, $n\times n$ coeficientes $A_{ij}$ y $n$
 constantes $b_i$:
@@ -130,7 +108,7 @@ A\mathbf{x} = \mathbf{b}.
 $A$ es la **matriz de coeficientes**. Suponemos que $|A| \neq 0$ (la
 matriz es no singular, sus columnas son linealmente independientes),
 de modo que la solución existe y es única. Parece un problema muy
-sencillo, pero le vamos a dedicar bastante tiempo.
+sencillo, pero le vamos a dedicar toda la unidad.
 
 Casi siempre trabajaremos con la **matriz aumentada** $(A|\mathbf{b})$,
 que pone juntos los elementos de $A$ y de $\mathbf{b}$ (sin escribir
@@ -147,62 +125,6 @@ $\mathbf{b}$ pero **no cambian la solución** $\mathbf{x}$:
 Como se aplican sobre la matriz aumentada, al intercambiar dos
 renglones de $A$ hay que intercambiar también los dos elementos
 correspondientes de $\mathbf{b}$.
-
-### El problema de eigenvalores
-
-La forma estándar es
-
-```math
-A\mathbf{v} = \lambda\mathbf{v}.
-```
-
-La diferencia crucial con $A\mathbf{x} = \mathbf{b}$ es que aquí
-**tanto** el número $\lambda$ (el **eigenvalor**) **como** el vector
-$\mathbf{v}$ (el **eigenvector**) son incógnitas. Pasando todo al lado
-izquierdo,
-
-```math
-(A - \lambda I)\mathbf{v} = \mathbf{0},
-```
-
-con $I$ la matriz identidad $n\times n$. Es un sistema lineal con
-coeficientes $A - \lambda I$ y lado derecho cero, pero con $n+1$
-incógnitas ($\lambda, v_0, \ldots, v_{n-1}$), así que no podemos
-esperar una solución única. La solución trivial $\mathbf{v} = \mathbf{0}$
-siempre existe; para que haya una no trivial, la matriz
-$A - \lambda I$ tiene que ser **singular**:
-
-```math
-|A - \lambda I| = 0.
-```
-
-Desarrollando el determinante se obtiene la **ecuación
-característica**, un polinomio de grado $n$ en $\lambda$:
-
-```math
-(-1)^n\lambda^n + c_{n-1}\lambda^{n-1} + \cdots + c_1\lambda + c_0 = 0.
-```
-
-Así que una matriz $n\times n$ tiene a lo más $n$ eigenvalores
-distintos: las raíces del polinomio característico. Si una raíz
-aparece dos veces decimos que tiene **multiplicidad** (algebraica) 2;
-si aparece una sola vez, es un eigenvalor **simple**. (Dos datos
-curiosos: la matriz $A$ satisface su propia ecuación característica,
-teorema de Cayley–Hamilton; y el producto de los eigenvalores es el
-determinante de $A$.)
-
-Conocido un eigenvalor $\lambda_i$, el eigenvector correspondiente se
-obtiene resolviendo $(A - \lambda_i I)\mathbf{v}_i = \mathbf{0}$. Como
-la matriz es singular, $\mathbf{v}_i$ no queda determinado de forma
-única: solo se pueden calcular los valores *relativos* de sus
-componentes (por eso normalmente se normaliza,
-$`\|\mathbf{v}_i\| = 1`$).
-
-**Ojo con la notación:** $\mathbf{v}_0$ es un vector columna de $n$
-elementos (el eigenvector número 0), no una componente. Sus
-componentes se escriben $(\mathbf{v}_0)_0, (\mathbf{v}_0)_1, \ldots$:
-el primer índice dice de qué eigenvector se trata, el segundo de qué
-componente.
 
 ## Análisis de error
 
@@ -411,167 +333,10 @@ Algunas observaciones:
 - Se puede hacer lo mismo perturbando $\mathbf{b}$ en vez de $A$ (o
   ambas): el resultado vuelve a involucrar a $\kappa(A)$.
 
-### Número de condición para eigenvalores simples
+La sensibilidad de los eigenvalores y de los eigenvectores es otra
+historia (no se mide con $`\kappa(A)`$); la vemos en la
+[unidad 10](../10_valores_y_vectores_propios/).
 
-Ahora nos interesa el problema $A\mathbf{v} = \lambda\mathbf{v}$. (Uno
-podría pensar que $\kappa(A)$ también sirve aquí, pero no: veremos que
-la sensibilidad de los eigenvalores se mide con otra cosa.) Con
-índices explícitos, para distinguir los eigenvalores:
-
-```math
-A\mathbf{v}_i = \lambda_i\mathbf{v}_i.
-```
-
-No vamos a suponer que $A$ es simétrica (en física hay casos
-importantes que no lo son). Entonces conviene distinguir entre los
-**eigenvectores derechos** $\mathbf{v}_i$ de arriba y los
-**eigenvectores izquierdos** $\mathbf{u}_i$, definidos por
-
-```math
-\mathbf{u}_i^T A = \lambda_i\,\mathbf{u}_i^T.
-```
-
-($\mathbf{u}_i^T$ es un vector renglón $1\times n$.) Transponiendo,
-$A^T\mathbf{u}_i = \lambda_i\mathbf{u}_i$: **los eigenvectores
-izquierdos de $A$ son los eigenvectores derechos de $A^T$**, con los
-mismos eigenvalores. Si $A$ no es simétrica, en general
-$\mathbf{u}_i \ne \mathbf{v}_i$.
-
-Un dato que usaremos abajo: para eigenvalores distintos,
-**$\mathbf{u}_k^T\mathbf{v}_i = 0$ si $k \ne i$**. Demostración:
-$\mathbf{u}_k^T A \mathbf{v}_i$ se puede evaluar de dos formas,
-$`\lambda_i\,\mathbf{u}_k^T\mathbf{v}_i`$ (usando $A\mathbf{v}_i$) o
-$`\lambda_k\,\mathbf{u}_k^T\mathbf{v}_i`$ (usando $\mathbf{u}_k^T A$);
-restando, $`(\lambda_k - \lambda_i)\,\mathbf{u}_k^T\mathbf{v}_i = 0`$.
-
-Perturbamos $A$, y con ella cambian eigenvalores y eigenvectores:
-
-```math
-(A + \Delta A)(\mathbf{v}_i + \Delta\mathbf{v}_i) = (\lambda_i + \Delta\lambda_i)(\mathbf{v}_i + \Delta\mathbf{v}_i).
-```
-
-Desarrollando, cancelando $A\mathbf{v}_i = \lambda_i\mathbf{v}_i$ y
-despreciando los términos de segundo orden ($\Delta\times\Delta$):
-
-```math
-A\,\Delta\mathbf{v}_i + \Delta A\,\mathbf{v}_i = \lambda_i\,\Delta\mathbf{v}_i + \Delta\lambda_i\,\mathbf{v}_i.
-```
-
-Multiplicando por la izquierda por $\mathbf{u}_i^T$, el primer término
-de cada lado se cancela (porque
-$\mathbf{u}_i^T A = \lambda_i\mathbf{u}_i^T$), y queda
-
-```math
-\mathbf{u}_i^T\,\Delta A\,\mathbf{v}_i = \Delta\lambda_i\,\mathbf{u}_i^T\mathbf{v}_i
-\quad\Longrightarrow\quad
-|\Delta\lambda_i| = \frac{|\mathbf{u}_i^T\,\Delta A\,\mathbf{v}_i|}{|\mathbf{u}_i^T\mathbf{v}_i|}.
-```
-
-Por la desigualdad de Cauchy–Schwarz,
-$`|\mathbf{u}_i^T\,\Delta A\,\mathbf{v}_i| \le \|\mathbf{u}_i\|\,\|\Delta A\|\,\|\mathbf{v}_i\|`$,
-y si normalizamos los eigenvectores, $`\|\mathbf{u}_i\| = \|\mathbf{v}_i\| = 1`$
-(como hacen las bibliotecas estándar):
-
-```math
-|\Delta\lambda_i| \le \frac{1}{|\mathbf{u}_i^T\mathbf{v}_i|}\,\|\Delta A\|.
-```
-
-(Aquí $`\|\mathbf{u}\|`$ es la norma euclídea; $`\|\Delta A\|`$ es la norma
-de matrices asociada a ella, que siempre es menor o igual que la de
-Frobenius, así que la cota vale también con $`\|\Delta A\|_F`$.)
-
-El factor que amplifica la perturbación es el **número de condición
-para el eigenvalor simple** $\lambda_i$:
-
-```math
-\kappa^{ev}_{\lambda_i}(A) = \frac{1}{|\mathbf{u}_i^T\mathbf{v}_i|}.
-```
-
-El subíndice $ev$ recuerda que es para eigenvalores; el superíndice,
-de cuál eigenvalor se trata (cada uno tiene el suyo). Si
-$\kappa^{ev} \approx 1$ el eigenvalor está bien condicionado; si
-$\kappa^{ev} \gg 1$, mal condicionado. Tres observaciones:
-
-- Aquí la cota es para el error **absoluto** $|\Delta\lambda_i|$, no el
-  relativo: tiene sentido, porque un eigenvalor puede valer cero (si la
-  matriz es singular).
-- No hizo falta $A^{-1}$ en ningún momento.
-- Para una matriz **simétrica**, $A^T = A$, así que
-  $\mathbf{u}_i = \mathbf{v}_i$ y $\kappa^{ev} = 1$: **los eigenvalores
-  de matrices simétricas siempre están bien condicionados.** Los
-  problemas aparecen con matrices no simétricas, cuyos eigenvectores
-  izquierdo y derecho pueden ser casi perpendiculares.
-
-Ejemplo (en `condicion_eigenvalores.py`): para
-$`A = \begin{pmatrix}1 & 1000\\ 0 & 2\end{pmatrix}`$, los eigenvalores
-son 1 y 2, y ambos tienen $\kappa^{ev} \approx 1000$. Sumar
-$10^{-6}$ a $A_{10}$ mueve cada eigenvalor $\approx 10^{-3}$.
-
-### Sensibilidad de los eigenvectores
-
-¿Y los eigenvectores? (Tampoco basta $\kappa^{ev}$.) Suponemos
-eigenvalores distintos, así que los eigenvectores son linealmente
-independientes. Partimos de la misma ecuación de primer orden:
-
-```math
-A\,\Delta\mathbf{v}_i + \Delta A\,\mathbf{v}_i = \lambda_i\,\Delta\mathbf{v}_i + \Delta\lambda_i\,\mathbf{v}_i,
-```
-
-y desarrollamos la perturbación del eigenvector en términos de los
-*demás* eigenvectores:
-
-```math
-\Delta\mathbf{v}_i = \sum_{j\ne i} t_{ji}\,\mathbf{v}_j,
-```
-
-con coeficientes $t_{ji}$ por determinar. (No hace falta un término
-$j = i$: una componente de $\Delta\mathbf{v}_i$ a lo largo de
-$\mathbf{v}_i$ solo cambia su normalización.) Sustituyendo, y usando
-$A\mathbf{v}_j = \lambda_j\mathbf{v}_j$:
-
-```math
-\sum_{j\ne i}(\lambda_j - \lambda_i)\,t_{ji}\,\mathbf{v}_j + \Delta A\,\mathbf{v}_i = \Delta\lambda_i\,\mathbf{v}_i.
-```
-
-Multiplicamos por la izquierda por $\mathbf{u}_k^T$ con $k \ne i$.
-Como $\mathbf{u}_k^T\mathbf{v}_j = 0$ para $j \ne k$, de la suma solo
-sobrevive el término $j = k$, y el lado derecho se anula:
-
-```math
-(\lambda_k - \lambda_i)\,t_{ki}\,\mathbf{u}_k^T\mathbf{v}_k + \mathbf{u}_k^T\,\Delta A\,\mathbf{v}_i = 0.
-```
-
-Despejando $t_{ki}$ y sustituyendo en el desarrollo de
-$\Delta\mathbf{v}_i$:
-
-```math
-\Delta\mathbf{v}_i = \sum_{j\ne i}\frac{\mathbf{u}_j^T\,\Delta A\,\mathbf{v}_i}{(\lambda_i - \lambda_j)\,\mathbf{u}_j^T\mathbf{v}_j}\,\mathbf{v}_j.
-```
-
-Este es el resultado principal. Nótese que:
-
-- A diferencia de los casos anteriores, es una **suma**: la
-  perturbación de un eigenvector tiene componentes a lo largo de todos
-  los demás.
-- El numerador contiene la perturbación $\Delta A$.
-- El denominador tiene **dos** fuentes de amplificación:
-  1. $\mathbf{u}_j^T\mathbf{v}_j$, lo mismo que en $\kappa^{ev}$: si
-     algún eigenvalor está mal condicionado, los eigenvectores también.
-  2. $\lambda_i - \lambda_j$, la **separación entre eigenvalores**: si
-     dos eigenvalores están muy cerca, sus eigenvectores son muy
-     sensibles, **aunque la matriz sea simétrica**.
-
-Lo segundo generaliza algo que ya sabíamos: si dos eigenvalores
-coinciden, los eigenvectores no quedan determinados de forma única
-(cualquier combinación de ellos sirve). Si solo están cerca, quedan
-determinados, pero muy mal.
-
-Ejemplo (en `condicion_eigenvalores.py`): la matriz simétrica
-$`\begin{pmatrix}1 & \epsilon\\ \epsilon & 1+\delta\end{pmatrix}`$ con
-$\epsilon = 10^{-7}$. Si $\delta = 1$, el eigenvector de $\lambda \approx 1$
-gira unos $10^{-5}$ grados respecto a $(1,0)$; si $\delta = 10^{-9}$,
-gira más de 40 grados, mientras que el eigenvalor se mueve
-apenas $10^{-7}$.
 
 ## Matrices triangulares
 
@@ -717,11 +482,11 @@ Algunos detalles:
   que las funciones dan el mismo resultado si se les pasa la matriz
   completa en vez de su parte triangular.
 
-En el libro (código 4.1) estas funciones se escriben con NumPy, y la
-suma interna se hace con un producto punto, `L[i,:i] @ xs[:i]`, sin el
-ciclo sobre `j`. Nosotros escribimos ese ciclo explícitamente.
+Con NumPy, la suma interna se puede escribir como un producto punto,
+`L[i,:i] @ xs[:i]`, sin el ciclo sobre `j`. Nosotros escribimos ese
+ciclo explícitamente.
 
-Para probarlas, `triangulares.py` arma la matriz de prueba del libro,
+Para probarlas, `triangulares.py` arma la matriz de prueba de [1],
 $A_{ij} = \sqrt{21 + 4i + j}$ ($4\times 4$, no simétrica), toma su
 parte triangular inferior y superior (`triangular_inferior`,
 `triangular_superior`, el equivalente de `numpy.tril` y `numpy.triu`)
@@ -942,7 +707,7 @@ En [`fiscomp/algebra_lineal.py`](../../fiscomp/algebra_lineal.py):
 
 ```python
 def eliminacion_gaussiana(A, b):
-    A = [renglon[:] for renglon in A]
+    A = A.copy()
     b = b[:]
     n = len(b)
     for j in range(n - 1):
@@ -956,14 +721,15 @@ def eliminacion_gaussiana(A, b):
 
 Algunos detalles:
 
-- Las dos primeras líneas hacen **copias** de `A` y de `b`. Sin ellas,
-  la función modificaría las listas de quien la llama (las listas se
-  pasan por referencia), y después de resolver el sistema ya no
-  tendríamos la matriz original. Es ineficiente, pero más seguro.
+- Las dos primeras líneas hacen **copias** de `A` y de `b` (`A.copy()`
+  es el método de `Matrix` que copia todos sus renglones). Sin ellas,
+  la función modificaría la matriz y la lista de quien la llama (los
+  objetos se pasan por referencia), y después de resolver el sistema
+  ya no tendríamos la matriz original. Es ineficiente, pero más seguro.
 - Los dos ciclos externos son exactamente $j = 0, \ldots, n-2$ e
   $i = j+1, \ldots, n-1$. Aquí empieza a valer la pena haber numerado
   todo desde $0$.
-- En el libro, con NumPy, el ciclo sobre `k` se escribe en una línea,
+- Con NumPy, el ciclo sobre `k` se escribe en una línea,
   `A[i,j:] -= coeff*A[j,j:]`: se actualiza todo un pedazo del renglón
   a la vez. Nosotros escribimos ese tercer ciclo explícitamente.
 - `k` empieza en `j`, no en `j + 1`: calculamos $A_{ij}$ aunque ya
@@ -975,13 +741,12 @@ Algunos detalles:
   otros métodos).
 - Al final reutilizamos `sustitucion_atras`.
 
-Con la matriz de prueba del libro, $A_{ij} = \sqrt{21 + 4i + j}$ de
+Con la matriz de prueba, $A_{ij} = \sqrt{21 + 4i + j}$ de
 $4\times 4$, el residuo es diminuto, del orden de $10^{-11}$. Pero si
 resolvemos un sistema con solución conocida, eligiendo
 $\mathbf{x} = (1, 2, 3, 4)$ y calculando $\mathbf{b} = A\mathbf{x}$,
-recuperamos $\mathbf{x}$ solo con unos 8 dígitos correctos, no 16. El
-libro lo deja como pregunta abierta; nosotros ya tenemos con qué
-contestarla: es el número de condición. En la sección "Descomposición
+recuperamos $\mathbf{x}$ solo con unos 8 dígitos correctos, no 16.
+¿Por qué? Ya tenemos con qué contestarlo: es el número de condición. En la sección "Descomposición
 LU" calculamos $A^{-1}$ y resulta $\kappa(A) \approx 4\times 10^{8}$.
 Como vimos en "Análisis de error", el error relativo en $\mathbf{x}$
 puede ser hasta $\kappa(A)$ veces el error relativo de los datos, que
@@ -1078,8 +843,8 @@ parte cara, $`\sim 2n^3/3`$, aunque $A$ no haya cambiado.
 
 - Para calcular la inversa $A^{-1}$ hay que resolver $n$ sistemas con
   la misma $A$ (abajo lo hacemos).
-- Varios métodos para eigenvalores (que veremos en el tema de
-  eigenvalores) resuelven un sistema con la misma matriz en cada
+- Varios métodos para eigenvalores (que veremos en la unidad 10)
+  resuelven un sistema con la misma matriz en cada
   iteración.
 - Al resolver ecuaciones diferenciales con métodos implícitos (por
   ejemplo, la ecuación de calor), en cada paso de tiempo se resuelve un
@@ -1192,9 +957,9 @@ En [`fiscomp/algebra_lineal.py`](../../fiscomp/algebra_lineal.py):
 
 ```python
 def descomposicion_lu(A):
-    n = len(A)
-    U = [renglon[:] for renglon in A]
-    L = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+    n = A.rows
+    U = A.copy()
+    L = Identity(n).copy()
     for j in range(n - 1):
         for i in range(j + 1, n):
             coeficiente = U[i][j] / U[j][j]
@@ -1214,12 +979,14 @@ def resolver_lu(L, U, b):
 - no hay $\mathbf{b}$: solo descomponemos la matriz;
 - a la matriz que se va modificando la llamamos `U` en vez de `A`;
 - cada coeficiente se guarda en `L[i][j]`, y `L` empieza como la
-  identidad para que su diagonal ya tenga los unos.
+  identidad para que su diagonal ya tenga los unos. (Es una copia de
+  `Identity(n)`: `copy()` regresa una `Matrix` común, y así no queda
+  una `Identity` que ya no es la identidad.)
 
-**Una diferencia con el libro.** En el libro, `lusolve(A, bs)` recibe
-la matriz $A$ y llama a `ludec` adentro, así que cada vez que se
-resuelve un sistema se vuelve a descomponer $A$: justo lo que queríamos
-evitar. Aquí lo separamos en dos funciones: `descomposicion_lu(A)` se
+**Descomponer una sola vez.** Si la función que resuelve el sistema
+recibiera la matriz $A$ y la descompusiera adentro (como `lusolve` en
+[1]), cada vez que se resuelve un sistema se volvería a descomponer
+$A$: justo lo que queríamos evitar. Por eso lo separamos en dos funciones: `descomposicion_lu(A)` se
 llama **una vez**, y `resolver_lu(L, U, b)` se llama con cada
 $\mathbf{b}$ distinto:
 
@@ -1229,7 +996,7 @@ for b in lados_derechos:
     x = resolver_lu(L, U, b)       # 2n^2 cada vez
 ```
 
-Con la matriz de prueba del libro, la solución por LU no es idéntica
+Con la matriz de prueba, la solución por LU no es idéntica
 bit a bit a la de eliminación gaussiana: coinciden en unos 13 dígitos.
 Matemáticamente hacen las mismas operaciones con $\mathbf{b}$, pero en
 distinto orden (la eliminación va restando de $b_i$ un término a la
@@ -1307,22 +1074,21 @@ En [`fiscomp/algebra_lineal.py`](../../fiscomp/algebra_lineal.py):
 
 ```python
 def inversa(A):
-    n = len(A)
+    n = A.rows
     L, U = descomposicion_lu(A)
-    columnas = []
-    for k in range(n):
-        e_k = [1.0 if i == k else 0.0 for i in range(n)]
-        columnas.append(resolver_lu(L, U, e_k))
-    # columnas[k][i] es el elemento (i, k) de la inversa: transponemos.
-    return [[columnas[k][i] for k in range(n)] for i in range(n)]
+    identidad = Identity(n)
+    columnas = [resolver_lu(L, U, identidad.get_col(k)) for k in range(n)]
+    # Cada columna de la inversa quedó como renglón: transponemos.
+    return Matrix(columnas).transpose()
 ```
 
 Ojo con el último paso: `columnas` guarda las columnas de $A^{-1}$ como
-si fueran renglones, así que hay que transponer.
+si fueran renglones, así que la `Matrix` que se arma con ellas es
+$`(A^{-1})^T`$ y hay que transponerla.
 
 Con $A^{-1}$ podemos calcular el número de condición de cualquier
 matriz, no solo de las $2\times 2$ de `analisis_de_error.py`. Para la
-matriz de prueba del libro, `eliminacion_gaussiana_lu.py` obtiene
+matriz de prueba, `eliminacion_gaussiana_lu.py` obtiene
 $`\kappa_\infty(A) \approx 3.9\times 10^{8}`$: la explicación de los
 8 dígitos perdidos de la sección "Eliminación gaussiana".
 
@@ -1349,12 +1115,13 @@ $n!$: para $n = 20$, unas $10^{18}$ operaciones contra unas
 $5\times 10^{3}$.
 
 La función `determinante(A)` de `fiscomp/algebra_lineal.py` hace
-exactamente esto. Para la matriz de prueba del libro da
+exactamente esto. Para la matriz de prueba da
 $`\det(A) \approx -7\times 10^{-12}`$. Recordemos la sección "¿Determinante
 chico?": eso no dice nada por sí solo. Lo que importa es
-$`\kappa \approx 4\times 10^{8}`$. El proyecto de espines
-([`simulaciones/espines/`](../../simulaciones/espines/)) usa esta
-función para buscar eigenvalores como raíces de $\det(H - \lambda I)$.
+$`\kappa \approx 4\times 10^{8}`$. En su primera versión, el
+proyecto de espines ([`simulaciones/espines/`](../../simulaciones/espines/))
+usaba esta función para buscar eigenvalores como raíces de
+$\det(H - \lambda I)$; ahora usa el método QR de la unidad 10.
 
 ## Pivoteo
 
@@ -1383,9 +1150,9 @@ del método. Veamos tres ejemplos.
 Está bien condicionado, con $`\kappa_\infty(A) = 4`$, y su solución
 es fácil de obtener a mano: $\mathbf{x} = (3, -1)$. Pero la
 eliminación gaussiana empieza (y termina) con el pivote $j = 0$, y el
-coeficiente $A_{10}/A_{00}$ divide entre $A_{00} = 0$. En el libro,
-con NumPy, el resultado es `[nan nan]` (*not a number*); con nuestras
-listas, Python levanta `ZeroDivisionError`.
+coeficiente $A_{10}/A_{00}$ divide entre $A_{00} = 0$. Con NumPy, el
+resultado es `[nan nan]` (*not a number*); con `Matrix` y listas, Python
+levanta `ZeroDivisionError`.
 
 **Ejemplo 2: un cero escondido.** Si en el ejemplo $3\times 3$ de la
 sección "Eliminación gaussiana" cambiamos un par de elementos (sin
@@ -1505,7 +1272,7 @@ bloque nuevo al inicio de cada pivote:
 
 ```python
 def eliminacion_gaussiana_pivoteo(A, b):
-    A = [renglon[:] for renglon in A]
+    A = A.copy()
     b = b[:]
     n = len(b)
     for j in range(n - 1):
@@ -1526,15 +1293,17 @@ def eliminacion_gaussiana_pivoteo(A, b):
 
 Algunos detalles:
 
-- Para encontrar $k$, el libro usa `numpy.argmax`. Nosotros recorremos
+- Para encontrar $k$, con NumPy se usaría `numpy.argmax`. Nosotros recorremos
   la columna con un ciclo. Como la comparación es `>` estricta, en un
   empate se queda el primero.
 - `if k != j`: intercambiar un renglón consigo mismo no hace nada.
 - El intercambio usa la asignación múltiple de Python,
-  `A[j], A[k] = A[k], A[j]`, sin variable temporal. Con listas de
-  listas esto intercambia los renglones completos de un golpe: lo que
-  se intercambia son las referencias a las dos sublistas. (El libro
-  tiene que escribir `A[j,:].copy()`, porque con NumPy un pedazo de un
+  `A[j], A[k] = A[k], A[j]`, sin variable temporal. Esto intercambia
+  los renglones completos de un golpe: `A[k]` es la lista del renglón
+  `k`, y `A[j] = ...` reemplaza un renglón completo (`Matrix` define
+  para eso los métodos `__getitem__` y `__setitem__`). Lo que se
+  intercambia son las referencias a las dos sublistas. (Con NumPy
+  hay que escribir `A[j,:].copy()`, porque un pedazo de un
   arreglo es una *vista* del original, y sin la copia se sobreescribe
   en vez de intercambiar. Con listas no hay ese problema.)
 - El ciclo interno usa `k_col` en vez de `k` para no confundirlo con el
@@ -1542,17 +1311,15 @@ Algunos detalles:
 
 `pivoteo.py` resuelve los tres ejemplos: sin pivoteo, los dos primeros
 levantan `ZeroDivisionError` y el tercero da $(0, -1)$; con pivoteo,
-los tres dan la respuesta correcta. Con la matriz de prueba del libro,
-en cambio, los dos métodos pierden unos 8 dígitos. Ahí el problema es
-$\kappa(A)$, y eso no lo arregla ningún método. En el libro, el
-pivoteo acerca el resultado al de `numpy.linalg.solve`, que también
-pivotea; con nuestra matriz de $4\times 4$ las diferencias son solo de
-redondeo.
+los tres dan la respuesta correcta. Con la matriz de prueba, en
+cambio, los dos métodos pierden unos 8 dígitos. Ahí el problema es
+$\kappa(A)$, y eso no lo arregla ningún método: con nuestra matriz de
+$4\times 4$, las diferencias entre los dos son solo de redondeo.
 
 **Para pensar.**
 
-1. Agreguen pivoteo parcial a `descomposicion_lu` (problema 4.16 del
-   libro). La LU no modifica $\mathbf{b}$, así que hay que guardar qué
+1. Agreguen pivoteo parcial a `descomposicion_lu` (problema 4.16 de
+   [1]). La LU no modifica $\mathbf{b}$, así que hay que guardar qué
    renglones se intercambiaron, para luego intercambiar igual los
    elementos de $\mathbf{b}$ antes de las sustituciones.
 2. Con pivoteo, `determinante` tiene que cambiar el signo en cada
@@ -1576,8 +1343,8 @@ el segundo renglón por $10^{-20}$:
 
 Son exactamente las mismas ecuaciones, así que la respuesta debería
 ser la misma. Pero ahora los dos candidatos a pivote tienen la misma
-magnitud, no hay intercambio, y volvemos a obtener $(0, -1)$. El libro
-reporta que `numpy.linalg.solve` también falla aquí.
+magnitud, no hay intercambio, y volvemos a obtener $(0, -1)$. Según [1],
+`numpy.linalg.solve` también falla aquí.
 
 El remedio es el **pivoteo parcial escalado**: elegir el pivote con el
 mayor tamaño *relativo* a su propio renglón. Para cada renglón $i$ se
@@ -1595,7 +1362,7 @@ y se busca el $k$ más chico tal que
 
 En el ejemplo, el primer renglón tiene $s_0 = 1$ y razón $10^{-20}$, y
 el segundo $s_1 = 10^{-20}$ y razón $1$: sí se intercambian.
-Implementarlo es el problema 4.15 del libro.
+Implementarlo es el problema 4.15 de [1].
 
 Ni siquiera el pivoteo escalado garantiza estabilidad. Lo que sí la
 garantiza es el **pivoteo completo**, que intercambia renglones y
@@ -1702,7 +1469,7 @@ que mide directamente qué tan bien se cumple $A\mathbf{x} = \mathbf{b}$.)
 
 **¿Converge?** No siempre, aunque la propuesta inicial sea buena. Una
 condición **suficiente** es que $A$ sea diagonalmente dominante: así
-converge para cualquier $\mathbf{x}^{(0)}$ (problema 4.20 del libro).
+converge para cualquier $\mathbf{x}^{(0)}$ (problema 4.20 de [1]).
 Un sistema que no lo es a veces se vuelve dominante reacomodando las
 ecuaciones; y algunos sistemas que no lo son convergen de todos modos
 con ciertas propuestas iniciales.
@@ -1746,14 +1513,14 @@ def jacobi(A, b, kmax=50, tol=1e-6):
 Algunos detalles:
 
 - `paso_jacobi` junta las dos sumas de la fórmula en una sola,
-  saltándose $j = i$. El libro las escribe por separado con NumPy.
+  saltándose $j = i$.
 - `paso_jacobi` construye una lista **nueva** y no toca `x`. Si fuéramos
   modificando `x` en su lugar, al calcular $x_i$ ya estaríamos usando
   algunos valores nuevos (eso es otro método, Gauss-Seidel). Y si
   escribiéramos `x_viejo = x` creyendo que es una copia, los dos nombres
   apuntarían a la misma lista, el cambio relativo daría siempre cero,
-  y el método "convergería" en la primera iteración. El libro insiste
-  en este punto: hay que usar `np.copy`.
+  y el método "convergería" en la primera iteración. (Con NumPy pasa
+  lo mismo: hay que usar `np.copy`.)
 - `jacobi` usa una construcción de Python que no habíamos visto: un
   `for` con `else`. El bloque `else` de un ciclo se ejecuta solo si
   el ciclo termina **sin** pasar por un `break`. Aquí eso quiere decir
@@ -1761,9 +1528,8 @@ Algunos detalles:
   función regresa `(None, kmax)`. Si converge, el `break` se salta el
   `else` y la función regresa la solución y el número de iteraciones.
 
-`jacobi.py` lo prueba con la matriz de prueba del libro más $21I$ (que
-la vuelve diagonalmente dominante): converge en 33 iteraciones, "unas
-tres docenas" como dice el libro, y coincide con la eliminación
+`jacobi.py` lo prueba con la matriz de prueba más $21I$ (que la
+vuelve diagonalmente dominante): converge en 33 iteraciones y coincide con la eliminación
 gaussiana en unos 7 dígitos, lo que permite la tolerancia de
 $10^{-6}$. Con la matriz original, que no es dominante, las
 componentes crecen en cada iteración y `jacobi` regresa `None`.
@@ -1779,413 +1545,9 @@ iteración costaría solo unas $5n$ operaciones.
 **Para pensar.** El método de **Gauss-Seidel** cambia un solo detalle:
 al calcular $x_i^{(k)}$, usa los valores *nuevos*
 $x_0^{(k)}, \ldots, x_{i-1}^{(k)}$, que ya se calcularon en esta misma
-iteración, en vez de los viejos. Impleméntenlo (problema 4.19 del
-libro) y comparen cuántas iteraciones necesita con la matriz de prueba
+iteración, en vez de los viejos. Impleméntenlo (problema 4.19 de
+[1]) y comparen cuántas iteraciones necesita con la matriz de prueba
 más $21I$.
-
-## El problema de eigenvalores, numéricamente
-
-Pasamos a la "segunda mitad" del álgebra lineal:
-
-```math
-A\mathbf{v}_i = \lambda_i\mathbf{v}_i .
-```
-
-El truco principal de las secciones anteriores ya no sirve: restarle
-a un renglón un múltiplo de otro (la eliminación gaussiana) **cambia
-los eigenvalores** de la matriz. Así que aquí no vamos a eliminar.
-
-Nos restringimos al caso en el que la matriz $A$ de $n\times n$ tiene
-$n$ eigenvalores **distintos**. Entonces sus $n$ eigenvectores son
-linealmente independientes, y si los ponemos como columnas de una
-matriz $V$ (la *matriz de eigenvectores*) se cumple
-
-```math
-V^{-1} A V = \Lambda,
-\qquad
-\Lambda = \begin{pmatrix}
-\lambda_0 & 0 & \cdots & 0\\
-0 & \lambda_1 & \cdots & 0\\
-\vdots & \vdots & \ddots & \vdots\\
-0 & 0 & \cdots & \lambda_{n-1}
-\end{pmatrix},
-\qquad
-V = \begin{pmatrix} \mathbf{v}_0 & \mathbf{v}_1 & \cdots & \mathbf{v}_{n-1}\end{pmatrix}.
-```
-
-(La prueba es el problema 4.21 del libro: escriban $AV$ columna por
-columna.) Por eso a resolver el problema de eigenvalores también se le
-llama **diagonalizar** la matriz, y a $A = V\Lambda V^{-1}$ se le
-llama la **eigendescomposición**.
-
-No vamos a suponer que $A$ es simétrica: muchos problemas de física
-dan matrices simétricas, pero no todos. Eso sí, una matriz no
-simétrica puede tener eigenvalores complejos; aquí solo veremos
-matrices no simétricas con eigenvalores reales (y distintos). La
-matriz de prueba del libro, `crear_prueba(4, 21)`, es de ese tipo.
-
-**¿Por qué no usar el polinomio característico?** En la sección "El
-problema de eigenvalores" vimos que los eigenvalores son las raíces de
-$|A - \lambda I| = 0$. Pero encontrar las raíces de un polinomio suele
-ser un problema **mal condicionado** (lo veremos en el capítulo 5),
-aunque el problema de eigenvalores original esté bien condicionado. El
-proyecto de espines ya se topó con otra limitación: barriendo
-$\lambda$ y buscando cambios de signo del determinante, un eigenvalor
-repetido no cambia el signo y se pierde. Es más sensato transformar la
-matriz en otra de la que se puedan leer los eigenvalores, cuidando que
-sean los mismos.
-
-Todos los métodos para eigenvalores son **iterativos**. El que se usa
-en la práctica cuando se quieren *todos* los eigenvalores es el
-**método QR**. Antes de llegar a él veremos dos métodos más sencillos,
-el de la **potencia** y el de la **potencia inversa**, que dan un solo
-eigenpar (un eigenvalor y su eigenvector) cada uno. Sirven
-pedagógicamente, se parecen conceptualmente a QR, y la potencia
-inversa será una pieza del programa final.
-
-## Método de la potencia
-
-Como los $n$ eigenvalores son distintos, los podemos ordenar por
-magnitud:
-
-```math
-|\lambda_0| > |\lambda_1| > |\lambda_2| > \cdots > |\lambda_{n-1}|.
-```
-
-El método de la potencia encuentra $\lambda_0$, el eigenvalor
-**dominante**, y su eigenvector $\mathbf{v}_0$.
-
-### Primera versión
-
-La receta es muy simple: se escoge un vector inicial
-$`\mathbf{z}^{(0)}`$ y se multiplica por $A$ una y otra vez (el
-superíndice entre paréntesis es el número de iteración, como en
-Jacobi):
-
-```math
-\mathbf{z}^{(k)} = A\mathbf{z}^{(k-1)}, \qquad k = 1, 2, \ldots
-```
-
-Entonces $`\mathbf{z}^{(1)} = A\mathbf{z}^{(0)}`$,
-$`\mathbf{z}^{(2)} = A^2\mathbf{z}^{(0)}`$, y en general
-$`\mathbf{z}^{(k)} = A^k\mathbf{z}^{(0)}`$: aparecen las *potencias*
-de $A$, de ahí el nombre.
-
-¿Qué tiene que ver esto con los eigenvalores? Escribamos el vector
-inicial como combinación lineal de los eigenvectores (que no
-conocemos; los coeficientes $c_i$ tampoco):
-
-```math
-\mathbf{z}^{(0)} = \sum_{i=0}^{n-1} c_i\mathbf{v}_i .
-```
-
-Multiplicando por $A^k$ y usando $k$ veces que
-$A\mathbf{v}_i = \lambda_i\mathbf{v}_i$:
-
-```math
-\mathbf{z}^{(k)} = A^k\mathbf{z}^{(0)}
-= \sum_{i=0}^{n-1} c_i\lambda_i^k\mathbf{v}_i
-= \lambda_0^k\left[c_0\mathbf{v}_0 + \sum_{i=1}^{n-1} c_i\left(\frac{\lambda_i}{\lambda_0}\right)^k\mathbf{v}_i\right].
-```
-
-En el último paso sacamos el término $i = 0$ de la suma y factorizamos
-$\lambda_0^k$. Como $\lambda_0$ es el más grande en magnitud, cada
-$`(\lambda_i/\lambda_0)^k \to 0`$ cuando $k \to \infty$. Así que, si
-$c_0 \neq 0$ (es decir, si el vector inicial tiene alguna componente
-en la dirección de $\mathbf{v}_0$), $`\mathbf{z}^{(k)}`$ apunta cada vez
-más en la dirección de $\mathbf{v}_0$.
-
-¿Qué tan rápido? El término que tarda más en desaparecer es el de
-$\lambda_1$, el segundo más grande. El error se reduce en cada
-iteración más o menos por un factor
-
-```math
-\left|\frac{\lambda_1}{\lambda_0}\right| .
-```
-
-Si $\lambda_1$ y $\lambda_0$ son parecidos, la convergencia es lenta.
-
-**El eigenvalor.** Sabemos que $`\mathbf{z}^{(k)}`$ tiende a
-$c_0\lambda_0^k\mathbf{v}_0$, pero no conocemos ni $c_0$, ni
-$\lambda_0$, ni $\mathbf{v}_0$. Aun así basta para sacar el eigenvalor
-con el **cociente de Rayleigh** de un vector $\mathbf{x}$:
-
-```math
-\mu(\mathbf{x}) = \frac{\mathbf{x}^T A\mathbf{x}}{\mathbf{x}^T\mathbf{x}} .
-```
-
-Si $\mathbf{x}$ es un eigenvector, $`A\mathbf{x} = \lambda\mathbf{x}`$
-y $`\mu(\mathbf{x}) = \lambda`$ exactamente (cualquier factor que
-multiplique a $\mathbf{x}$ se cancela arriba y abajo). Si
-$\mathbf{x}$ no es un eigenvector, $`\mu(\mathbf{x})`$ es lo más
-parecido a un eigenvalor que se le puede asociar (en el sentido de
-mínimos cuadrados, capítulo 6). Así que $`\mu(\mathbf{z}^{(k)})`$ es
-nuestra mejor estimación de $\lambda_0$ en la iteración $k$.
-
-### Normalizando
-
-Hay un problema que ignoramos: el factor $\lambda_0^k$. Si
-$|\lambda_0| > 1$ crece sin límite (desbordamiento), y si
-$|\lambda_0| < 1$ se va a cero (subdesbordamiento). La solución es
-reescalar el vector en cada paso para que tenga norma 1 (norma
-euclídea):
-
-```math
-\mathbf{z}^{(k)} = A\mathbf{q}^{(k-1)},
-\qquad
-\mathbf{q}^{(k)} = \frac{\mathbf{z}^{(k)}}{\|\mathbf{z}^{(k)}\|},
-\qquad
-\mu(\mathbf{q}^{(k)}) = [\mathbf{q}^{(k)}]^T A\mathbf{q}^{(k)},
-\qquad k = 1, 2, \ldots
-```
-
-empezando con un $`\mathbf{q}^{(0)}`$ de norma 1. Como
-$`\|\mathbf{q}^{(k)}\| = 1`$, el denominador del cociente de Rayleigh
-vale 1. Ahora $`\mathbf{q}^{(k)}`$ ya no es *igual* a
-$`A^k\mathbf{q}^{(0)}`$ sino *proporcional*: seguimos multiplicando por
-$A$ en cada paso, pero quitamos el factor que sobra. De paso, el
-eigenvector ya sale normalizado: es el propio $`\mathbf{q}^{(k)}`$.
-(Los nombres $\mathbf{q}$ y $\mathbf{z}$ no son casualidad: los
-volveremos a usar en el método QR.)
-
-### Implementación
-
-En [`fiscomp/algebra_lineal.py`](../../fiscomp/algebra_lineal.py)
-agregamos tres funciones auxiliares, `producto_punto`, `normalizar`
-(divide entre `norma_euclidea`) y `cociente_rayleigh`, y el método:
-
-```python
-def potencia(A, kmax=6):
-    q = normalizar([1.0] * len(A))
-    for k in range(1, kmax):
-        z = mat_vec(A, q)
-        q = normalizar(z)
-    return cociente_rayleigh(A, q), q
-```
-
-Igual que en el libro, el vector inicial es $`(1, 1, \ldots, 1)`$
-normalizado, se hace un número fijo de iteraciones, y el cociente de
-Rayleigh se calcula **una sola vez**, al final: calcularlo en cada
-iteración sería desperdiciar un producto matriz-vector por vuelta.
-
-La primera parte de [`potencia.py`](potencia.py) lo prueba con la
-matriz de prueba del libro y reproduce su resultado,
-$\lambda_0 = 21.3166626635$ y
-$`\mathbf{v}_0 = (0.44439562, 0.48218122, 0.51720906, 0.55000781)`$.
-El libro compara contra `numpy.linalg.eig`; como aquí no usamos NumPy,
-comprobamos con el residuo
-$`\|A\mathbf{v} - \lambda\mathbf{v}\|/\|\mathbf{v}\|`$, que sale
-$\sim 5\times 10^{-13}$. El script también imprime el error relativo
-de $`\mu(\mathbf{q}^{(k)})`$ en cada iteración: el cociente entre dos
-errores seguidos es $\approx 3.15\times 10^{-3}$, que es exactamente
-$|\lambda_1/\lambda_0| = 0.0672/21.3$. Por eso converge tan rápido:
-cada iteración gana unos dos dígitos y medio, y en 5 iteraciones ya
-estamos en el épsilon de la máquina.
-
-En vez de escoger el número de iteraciones a ojo, sería mejor un
-criterio de paro como el de Jacobi, con `cambio_relativo` entre dos
-$\mathbf{q}$ seguidos (eso lo hace la potencia inversa, abajo).
-
-### Conteo de operaciones
-
-El número total de operaciones de un método iterativo depende de
-cuántas iteraciones $m$ hagan falta, que no se sabe de antemano
-(depende del vector inicial, de la tolerancia, del criterio de paro y,
-sobre todo, de $|\lambda_1/\lambda_0|$). Por iteración, el producto
-$A\mathbf{q}$ cuesta $\sim 2n^2$ y la norma $\sim 2n$; al final, el
-cociente de Rayleigh cuesta otro $\sim 2n^2$. En total, el método de
-la potencia cuesta $`\sim 2(m+1)n^2`$ operaciones.
-
-## Método de la potencia inversa con desplazamiento
-
-Ahora queremos el eigenvalor de **menor** magnitud, $`\lambda_{n-1}`$.
-
-### La potencia inversa
-
-Multiplicando $A\mathbf{v}_i = \lambda_i\mathbf{v}_i$ por $A^{-1}$ por
-la izquierda y dividiendo entre $\lambda_i$:
-
-```math
-A^{-1}\mathbf{v}_i = \frac{1}{\lambda_i}\mathbf{v}_i .
-```
-
-Es decir, $A^{-1}$ tiene **los mismos eigenvectores** que $A$, y sus
-eigenvalores son los **recíprocos**. (Si algún $\lambda_i = 0$, $A$ es
-singular y no hay $A^{-1}$; recuerden que el determinante es el
-producto de los eigenvalores.) El eigenvalor más grande de $A^{-1}$ es
-$`1/\lambda_{n-1}`$, así que aplicar el método de la potencia a
-$A^{-1}$,
-
-```math
-\mathbf{z}^{(k)} = A^{-1}\mathbf{q}^{(k-1)},
-```
-
-hace que $`\mathbf{q}^{(k)}`$ tienda a $`\mathbf{v}_{n-1}`$. Y como los
-eigenvectores son los mismos, al final podemos usar el cociente de
-Rayleigh con la $A$ original, $`[\mathbf{q}^{(k)}]^T A\mathbf{q}^{(k)}`$,
-que da directamente $`\lambda_{n-1}`$ (con $A^{-1}$ daría
-$`1/\lambda_{n-1}`$).
-
-Pero calcular $A^{-1}$ es caro, y no hace falta. Multiplicando por
-$A$ por la izquierda, cada paso es un **sistema lineal**:
-
-```math
-A\mathbf{z}^{(k)} = \mathbf{q}^{(k-1)} .
-```
-
-Es siempre la misma matriz $A$ con distintos lados derechos: el caso
-ideal para LU (sección "Resolver un sistema con LU"). Se factoriza
-$A = LU$ **una vez**, fuera del ciclo, y en cada iteración solo se
-hacen las dos sustituciones con `resolver_lu`. El método queda casi
-idéntico al de la potencia; la única diferencia (crucial) es que donde
-había un producto matriz-vector ahora hay un sistema que resolver:
-
-```math
-A\mathbf{z}^{(k)} = \mathbf{q}^{(k-1)},
-\qquad
-\mathbf{q}^{(k)} = \frac{\mathbf{z}^{(k)}}{\|\mathbf{z}^{(k)}\|},
-\qquad
-\mu(\mathbf{q}^{(k)}) = [\mathbf{q}^{(k)}]^T A\mathbf{q}^{(k)} .
-```
-
-### Desplazamiento de eigenvalores
-
-Un refinamiento más. Restemos $s\mathbf{v}_i$ de los dos lados de
-$A\mathbf{v}_i = \lambda_i\mathbf{v}_i$, con $s$ un número cualquiera
-(el **desplazamiento**, *shift*):
-
-```math
-(A - sI)\mathbf{v}_i = (\lambda_i - s)\mathbf{v}_i .
-```
-
-La matriz $`A^* = A - sI`$ tiene los mismos eigenvectores que $A$, y sus
-eigenvalores son los de $A$ recorridos: $`\lambda^*_i = \lambda_i - s`$.
-
-Si aplicamos la potencia inversa a $`A^*`$, encontramos su eigenvalor
-de menor magnitud, el $`\lambda^*_i = \lambda_i - s`$ más cercano a
-cero. Eso es lo mismo que encontrar el eigenvalor $\lambda_i$ de $A$
-**más cercano a** $s$. Esa es la gracia de combinar las dos ideas: la
-parte "inversa" encuentra el más chico, y el desplazamiento decide qué
-quiere decir "más chico". Con $s = 0$ recuperamos la potencia inversa
-simple.
-
-Cambiando $s$ podemos ir encontrando distintos eigenpares, aunque sin
-información previa no es una manera eficiente de encontrarlos todos
-(¿qué valores de $s$ probamos? ¿una malla?). El uso más importante es
-otro: si ya tenemos una **estimación** de un eigenvalor, la potencia
-inversa con ese desplazamiento la refina. Y si ya conocemos un
-eigenvalor con mucha precisión pero no su eigenvector, unas cuantas
-iteraciones con $s \approx \lambda_i$ dan $\mathbf{v}_i$. Así lo
-usaremos después de QR, que da los eigenvalores pero no los
-eigenvectores. (El proyecto de espines ya lo hacía, en
-`iteracion_inversa`.)
-
-**Rapidez.** Por el mismo argumento que en la potencia directa, la
-potencia inversa converge según el cociente entre el eigenvalor de
-$`A^*`$ que buscamos y el siguiente más chico. Para $s = 0$ es
-$`|\lambda_{n-1}/\lambda_{n-2}|`$. Con un desplazamiento $s$ muy cerca
-del eigenvalor buscado, $`\lambda^*_i = \lambda_i - s`$ es diminuto y el
-cociente también: el desplazamiento **acelera** la convergencia. (No
-hay problema en que $A - sI$ sea casi singular: el error de redondeo
-al resolver el sistema cae, justamente, en la dirección del
-eigenvector que buscamos.)
-
-### Implementación
-
-```python
-def potencia_inversa(A, desplazamiento=20.0, kmax=200, tol=1e-8):
-    n = len(A)
-    A_desplazada = [[A[i][j] - (desplazamiento if i == j else 0.0) for j in range(n)] for i in range(n)]
-    L, U = descomposicion_lu(A_desplazada)
-    q = normalizar([1.0] * n)
-    for k in range(1, kmax):
-        z = resolver_lu(L, U, q)
-        q_nuevo = normalizar(z)
-        if producto_punto(q, q_nuevo) < 0:
-            q_nuevo = [-q_i for q_i in q_nuevo]
-        error = cambio_relativo(q, q_nuevo)
-        q = q_nuevo
-        if error < tol:
-            break
-    else:
-        return None, None, kmax
-    return cociente_rayleigh(A, q), q, k
-```
-
-Comparada con `potencia`:
-
-- Al principio se construye $A - sI$ y se factoriza con
-  `descomposicion_lu`, **una sola vez**. Dentro del ciclo solo se usa
-  `resolver_lu` (las dos sustituciones), que es mucho más barato.
-- Tiene criterio de paro: el mismo `cambio_relativo` y el mismo
-  `for`-`else` de `jacobi`. Si converge regresa
-  `(eigenvalor, eigenvector, iteraciones)`; si no,
-  `(None, None, kmax)`. Igual que en Jacobi, `q` y `q_nuevo` son
-  listas distintas (`normalizar` crea una lista nueva); el libro tiene
-  que usar `np.copy` para lograrlo.
-- **El signo.** Si el eigenvalor de $A - sI$ que domina es negativo,
-  cada iteración multiplica por un número negativo y $\mathbf{q}$
-  cambia de signo en cada vuelta. Un vector y su opuesto son el mismo
-  eigenvector, pero para `cambio_relativo` son completamente
-  distintos (cada componente cambia en $2$, la suma da $2n$) y el
-  criterio de paro nunca se cumpliría. Por eso, si
-  $`\mathbf{q}^{(k-1)}\cdot\mathbf{q}^{(k)} < 0`$ (apuntan en
-  sentidos opuestos), se le cambia el signo a $`\mathbf{q}^{(k)}`$.
-  `potencia` no lo necesita porque no tiene criterio de paro.
-- El eigenvalor se calcula con el cociente de Rayleigh de la $A$
-  **original**, así que sale directamente $\lambda_i$ (con $`A^*`$
-  saldría $\lambda_i - s$ y habría que sumarle $s$).
-- Un detalle de `cambio_relativo`: divide entre cada componente, y
-  algunas componentes de un eigenvector pueden ser cero. Para los
-  ejemplos de aquí no pasa, pero es un criterio frágil.
-
-[`potencia.py`](potencia.py) lo prueba con la matriz de prueba:
-
-- Con $s = 20$ encuentra el mismo eigenpar que `potencia`, en 8
-  iteraciones (no las 200 de `kmax`).
-- Probando desplazamientos encuentra los **cuatro** eigenvalores:
-  $21.3$, $-0.0672$, $`-6.93\times 10^{-5}`$ y $`-7.50\times 10^{-8}`$.
-  Se comprueban sin NumPy con dos datos de la sección "El problema de
-  eigenvalores": su suma coincide con la traza de $A$ y su producto
-  con el determinante (calculado con LU), $`-7.45\times 10^{-12}`$.
-  (Tres eigenvalores diminutos: la matriz está muy cerca de ser
-  singular, como ya nos decía $`\kappa \approx 4\times 10^{8}`$.)
-- Con $s = 1$ **no converge** en 200 iteraciones: los dos eigenvalores
-  más cercanos a 1 están casi a la misma distancia de él, y el
-  cociente que controla la rapidez es $0.99993$.
-- Buscando $\lambda = -0.0672$ con desplazamientos cada vez más
-  cercanos, las iteraciones bajan de 104 ($s = -0.5$) a 4
-  ($s = -0.0672$).
-- Con $-A$ (eigenvalor dominante negativo) muestra el cambio de signo
-  de $\mathbf{q}$ en cada iteración.
-
-### Conteo de operaciones
-
-La descomposición LU de $`A^*`$ cuesta $\sim 2n^3/3$, una sola vez
-(construir $A - sI$ solo toca la diagonal: $`O(n)`$). Por iteración, las
-dos sustituciones cuestan $n^2 + n^2$ y la norma $\sim 2n$; al final,
-el cociente de Rayleigh $\sim 2n^2$. En total,
-
-```math
-\sim 2(m+1)n^2 + \frac{2n^3}{3} .
-```
-
-El $n^3$ viene únicamente de LU: si la matriz ya estaba factorizada,
-la potencia inversa cuesta lo mismo que la directa. (Y si $m \approx n$,
-cosa común, los dos métodos son $`O(n^3)`$.)
-
-**Para pensar.**
-
-- Agreguen a `potencia` un criterio de paro con `cambio_relativo`,
-  como en `potencia_inversa` (problema 4.23 del libro). Prueben con
-  `crear_prueba(20, 21)`: el libro dice que bastan 6 iteraciones.
-  ¿Qué pasa con $-A$ si no corrigen el signo?
-- Repitan el desarrollo de $`\mathbf{z}^{(k)} = A^k\mathbf{z}^{(0)}`$
-  para la versión normalizada y muestren que $`\mathbf{q}^{(k)}`$ es
-  proporcional a $`A^k\mathbf{q}^{(0)}`$ (problema 4.22).
-- ¿Qué pasa con el método de la potencia si el vector inicial no
-  tiene componente en $\mathbf{v}_0$ ($c_0 = 0$)? Construyan un
-  ejemplo $2\times 2$ y córranlo. (Pista: el redondeo ayuda.)
 
 ## Contenido
 - [`fiscomp/algebra_lineal.py`](../../fiscomp/algebra_lineal.py):
@@ -2195,12 +1557,10 @@ cosa común, los dos métodos son $`O(n^3)`$.)
   pivoteo (`eliminacion_gaussiana`, `eliminacion_gaussiana_pivoteo`),
   descomposición LU (`descomposicion_lu`, `resolver_lu`), la inversa y
   el determinante (`inversa`, `determinante`), el método de Jacobi
-  (`paso_jacobi`, `cambio_relativo`, `jacobi`), los métodos de la
-  potencia para eigenvalores (`producto_punto`, `normalizar`,
-  `cociente_rayleigh`, `potencia`, `potencia_inversa`) y la matriz de
-  prueba del libro (`crear_prueba`).
-  Todo con listas de listas, sin NumPy. Aquí se irá acumulando el
-  resto del tema.
+  (`paso_jacobi`, `cambio_relativo`, `jacobi`) y la matriz de prueba
+  (`crear_prueba`). Todo con la clase `Matrix` y listas, sin NumPy. El
+  mismo módulo tiene también los métodos de eigenvalores de la
+  [unidad 10](../10_valores_y_vectores_propios/), que reutilizan LU.
 - [`analisis_de_error.py`](analisis_de_error.py): el ejemplo de Kahan
   completo (sección "Análisis de error"): residuo diminuto con una
   solución totalmente equivocada; el cambio drástico de la solución al
@@ -2212,23 +1572,17 @@ cosa común, los dos métodos son $`O(n^3)`$.)
   $2\times 2$ y se resuelve con la regla de Cramer; con LU, el número
   de condición ya se calcula para cualquier $n$ (ver
   `eliminacion_gaussiana_lu.py`).
-- [`condicion_eigenvalores.py`](condicion_eigenvalores.py): el número
-  de condición $\kappa^{ev}$ de los eigenvalores de una matriz no
-  simétrica contra una simétrica, comparado con el cambio real al
-  perturbar la matriz; y cómo gira un eigenvector cuando dos
-  eigenvalores están cerca. Otra vez $2\times 2$, con el polinomio
-  característico.
 - [`triangulares.py`](triangulares.py): sustitución hacia adelante y
-  hacia atrás con la matriz de prueba del libro, comprobación de las
+  hacia atrás con la matriz de prueba, comprobación de las
   soluciones, conteo de operaciones y medición de tiempos.
 - [`eliminacion_gaussiana_lu.py`](eliminacion_gaussiana_lu.py): el
   ejemplo $3\times 3$ paso a paso (imprime la matriz aumentada después
   de cada operación), su $L$ y su $U$ con la comprobación $LU = A$, el
-  sistema de prueba del libro resuelto con los dos métodos, la
+  sistema de prueba resuelto con los dos métodos, la
   inversa, $\kappa(A)$ y el determinante con LU, el conteo de
   operaciones contra las fórmulas, el tiempo de resolver muchos
   sistemas con la misma $A$, y qué pasa con un pivote cero.
-- [`pivoteo.py`](pivoteo.py): los tres ejemplos del libro de
+- [`pivoteo.py`](pivoteo.py): los tres ejemplos de
   inestabilidad sin mal condicionamiento (un cero en el primer pivote,
   uno escondido y un pivote diminuto), resueltos sin y con pivoteo
   parcial; la matriz de prueba con los dos métodos; el caso en el que
@@ -2238,13 +1592,11 @@ cosa común, los dos métodos son $`O(n^3)`$.)
   iteración con la matriz de prueba más $21I$, comparado con
   eliminación gaussiana; lo que pasa sin dominancia diagonal; y el
   tiempo contra la eliminación gaussiana con una matriz tridiagonal.
-- [`potencia.py`](potencia.py): el método de la potencia iteración por
-  iteración, con el error del eigenvalor bajando por un factor
-  $|\lambda_1/\lambda_0|$; los cuatro eigenvalores de la matriz de
-  prueba con la potencia inversa y distintos desplazamientos,
-  comprobados con la traza y el determinante; cuántas iteraciones
-  hacen falta según qué tan cerca está el desplazamiento; y el cambio
-  de signo con un eigenvalor negativo.
 
 Se corren desde la raíz del repositorio (con el `.venv` activado), por
 ejemplo `python3 unidades/09_algebra_lineal/triangulares.py`.
+
+## Referencias
+
+[1] A. Gezerlis, *Numerical Methods in Physics with Python*, vol. 1.
+Cambridge University Press, Cambridge, UK, 2023.

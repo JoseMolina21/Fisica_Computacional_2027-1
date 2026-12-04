@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Métodos de la potencia y de la potencia inversa con desplazamiento.
 
-Ver notas.md, secciones "El problema de eigenvalores, numéricamente",
+Ver README.md, secciones "El problema de eigenvalores, numéricamente",
 "Método de la potencia" y "Método de la potencia inversa con
 desplazamiento". Las funciones producto_punto, normalizar,
 cociente_rayleigh, potencia y potencia_inversa viven en
@@ -26,21 +26,14 @@ from fiscomp.algebra_lineal import (
     cambio_relativo,
     potencia,
     potencia_inversa,
+    residuo_eigen,
     determinante,
-    norma_euclidea,
     crear_prueba,
 )
 
 
 def formatear(x):
     return "[" + ", ".join(f"{x_i:13.10f}" for x_i in x) + "]"
-
-
-def residuo_eigen(A, eigenvalor, v):
-    """||A v - lambda v|| / ||v||: cero si (lambda, v) es un eigenpar exacto."""
-    Av = mat_vec(A, v)
-    r = [Av_i - eigenvalor * v_i for Av_i, v_i in zip(Av, v)]
-    return norma_euclidea(r) / norma_euclidea(v)
 
 
 n, val = 4, 21
@@ -121,7 +114,7 @@ print("Entre más chico el cociente, más rápido converge.")
 ###############################################
 
 print("\n--- 4. Con -A, el eigenvalor dominante es negativo ---")
-menos_A = [[-a for a in renglon] for renglon in A]
+menos_A = A * -1
 q = normalizar([1.0] * n)
 for k in range(1, 6):
     q_nuevo = normalizar(mat_vec(menos_A, q))

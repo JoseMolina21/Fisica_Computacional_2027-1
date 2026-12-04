@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Diferenciación numérica con diferencias finitas -- punto de partida.
 
-Ver notas.md para la teoría (cada método se deriva de la serie de
+Ver README.md para la teoría (cada método se deriva de la serie de
 Taylor de f alrededor de x0, con un orden de error distinto) y
 practica.md para el enunciado completo de lo que falta completar
 aquí.
@@ -30,6 +30,10 @@ from fiscomp.precision_numerica import error_relativo, EPS
 
 def diff_forward(f, x0, h):
     """Diferencia hacia adelante: (f(x0+h) - f(x0)) / h."""
+    """Diferencia hacia adelante: (f(x0+h) - f(x0)) / h.
+
+    Usa f en x0 y x0+h; error de truncamiento O(h) (ver README.md).
+    """
     return (f(x0 + h) - f(x0)) / h
 
 
@@ -201,3 +205,15 @@ print(f"  h óptima teórica: {h_opt_ct_teorica:.6e}")
 #      así que la "h óptima medida" es la más cercana de esas potencias,
 #      no la h exacta que minimiza el error.
 #   3. El error también incluye redondeo, no solo truncamiento.
+# A partir de aquí empieza la práctica (ver practica.md):
+#
+#   Ejercicio 1: diff_backward y diff_central.
+#   Ejercicio 2: derivadas exactas de las funciones de prueba, y una
+#                tabla que compare los tres métodos contra ellas.
+#   Ejercicio 3: barrido de h para f(x)=sin(x^2), guardando
+#                h, diff_forward, error_forward, diff_central,
+#                error_central en datos/derivada_sin_x2.dat.
+#   Ejercicio 4: encontrar el h que minimiza cada error y comparalo
+#                contra la formula de h_opt de README.md.
+#   Ejercicio 5 (opcional): graficar con graficar_derivada.gp o
+#                graficar_derivada.py.

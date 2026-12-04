@@ -22,7 +22,7 @@ El temario sigue, de manera general, el libro de Gezerlis (ver
 
 El repositorio está organizado así:
 
-- [`unidades/`](unidades/) — notas (`notas.md`) y ejemplos ejecutables
+- [`unidades/`](unidades/) — notas (el `README.md` de cada unidad) y ejemplos ejecutables
   de cada tema.
 - [`practicas/`](practicas/) — enunciados de las prácticas y sus
   archivos de pruebas.
@@ -80,9 +80,8 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 
 ### 4. Matrices
 
-- Motivación y análisis de error: normas, número de condición para
-  sistemas lineales y para eigenvalores, sensibilidad de los
-  eigenvectores — [unidad 09](unidades/09_algebra_lineal/)
+- Motivación y análisis de error: normas y número de condición para
+  sistemas lineales — [unidad 09](unidades/09_algebra_lineal/)
 - Solución de sistemas de ecuaciones lineales: matrices triangulares
   (sustitución hacia adelante y hacia atrás), eliminación gaussiana,
   descomposición LU (inversa y determinante), pivoteo parcial y el
@@ -90,22 +89,36 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Práctica: [práctica 4](practicas/practica4/practica_04.md) (matrices
   triangulares como clases hijas de `Matrix`, `SistemaTriangular`,
   conteo de operaciones y complejidad)
-- Problemas de eigenvalores: método de la potencia y de la potencia
-  inversa con desplazamiento — [unidad 09](unidades/09_algebra_lineal/);
-  el método QR *(pendiente)*
-- Descomposición en valores singulares (SVD) *(pendiente)*
+- Problemas de eigenvalores (valores y vectores propios): número de
+  condición para eigenvalores y sensibilidad de los eigenvectores,
+  método de la potencia y de la potencia inversa con desplazamiento,
+  descomposición QR (Gram-Schmidt), iteración simultánea y el método
+  QR, todos los eigenpares, y la descomposición en valores singulares
+  (SVD) — [unidad 10](unidades/10_valores_y_vectores_propios/)
 - **Proyecto:** la ecuación de Schrödinger como problema de
   eigenvalores (espines 1/2) —
-  [`simulaciones/espines/`](simulaciones/espines/); por ahora con
-  el determinante calculado con LU, el método QR *(pendiente)*
+  [`simulaciones/espines/`](simulaciones/espines/): dos, tres y
+  cuatro espines con el método QR, niveles degenerados y espín total
 
-### 5. Ceros y mínimos *(pendiente)*
+### 5. Ceros y mínimos
 
-- Ecuaciones no lineales en una variable
-- Ceros de polinomios
-- Sistemas de ecuaciones no lineales
-- Minimización en una y en varias dimensiones
-- **Proyecto:** extremizar la acción en mecánica clásica
+- Motivación: ecuaciones no lineales en física (van der Waals, pozo
+  cuadrado finito, fuerza gravitacional de dos masas) y los problemas
+  a resolver — [unidad 11](unidades/11_ceros_y_minimos/)
+- Ecuaciones no lineales en una variable: condición de una raíz,
+  orden de convergencia y criterios de paro, iteración de punto fijo,
+  bisección, Newton, secante y Ridders; resumen de los métodos —
+  [unidad 11](unidades/11_ceros_y_minimos/)
+- Ceros de polinomios: mal condicionamiento (polinomio de Wilkinson),
+  regla de Horner, raíces de los polinomios de Legendre con Newton,
+  deflación y la matriz compañera —
+  [unidad 11](unidades/11_ceros_y_minimos/)
+- Práctica: [práctica 5](practicas/practica5/practica_05.md) (nodos
+  del oscilador armónico, van der Waals, el punto de Lagrange L1 y
+  modos normales de una cadena de masas)
+- Sistemas de ecuaciones no lineales *(pendiente)*
+- Minimización en una y en varias dimensiones *(pendiente)*
+- **Proyecto:** extremizar la acción en mecánica clásica *(pendiente)*
 
 ### 6. Aproximación *(pendiente)*
 
@@ -114,13 +127,26 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Ajuste no lineal por mínimos cuadrados
 - **Proyecto:** comprobar la ley de Stefan–Boltzmann
 
-### 7. Integrales *(pendiente)*
+### 7. Integrales
 
-- Métodos de Newton–Cotes (trapecio, Simpson)
-- Integración adaptativa y de Romberg
-- Cuadratura gaussiana
-- Monte Carlo
-- **Proyecto:** Monte Carlo cuántico variacional
+- Motivación: integrales en física (potencial de una varilla cargada,
+  Maxwell–Boltzmann, función de partición) —
+  [unidad 12](unidades/12_integrales/)
+- Métodos de Newton–Cotes: rectángulo, punto medio, trapecio y
+  Simpson, su análisis de error y la fórmula de Euler–Maclaurin —
+  [unidad 12](unidades/12_integrales/)
+- Integración adaptativa y de Romberg (extrapolación de Richardson) —
+  [unidad 12](unidades/12_integrales/)
+- Cuadratura de Gauss–Legendre y otras cuadraturas gaussianas —
+  [unidad 12](unidades/12_integrales/)
+- Complicaciones: funciones periódicas, singularidades, intervalos
+  infinitos e integrales en varias dimensiones —
+  [unidad 12](unidades/12_integrales/)
+- Práctica: [práctica 6](practicas/practica6/practica_06.md) (el
+  período del péndulo, la capacidad calorífica de Debye y el potencial
+  de una placa cargada)
+- Monte Carlo *(pendiente)*
+- **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
 
 ### 8. Ecuaciones diferenciales *(pendiente)*
 
