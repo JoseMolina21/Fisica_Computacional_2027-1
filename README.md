@@ -145,16 +145,29 @@ Los temas marcados como *(pendiente)* aún no se han visto en clase.
 - Práctica: [práctica 6](practicas/practica6/practica_06.md) (el
   período del péndulo, la capacidad calorífica de Debye y el potencial
   de una placa cargada)
-- Monte Carlo *(pendiente)*
-- **Proyecto:** Monte Carlo cuántico variacional *(pendiente)*
+- Monte Carlo: números aleatorios, cuadratura de Monte Carlo y su
+  barra de error, muestreo por transformada inversa y por importancia,
+  Monte Carlo en muchas dimensiones y el algoritmo de Metropolis —
+  [unidad 14](unidades/14_monte_carlo/)
+- **Proyecto:** Monte Carlo cuántico variacional —
+  [`simulaciones/monte_carlo_variacional/`](simulaciones/monte_carlo_variacional/)
 
-### 8. Ecuaciones diferenciales *(pendiente)*
+### 8. Ecuaciones diferenciales
 
-- Problemas de valor inicial
-- Problemas de valores en la frontera
-- Problemas de eigenvalores
-- Ecuaciones diferenciales parciales
-- **Proyecto:** la ecuación de Poisson en dos dimensiones
+- Motivación: ecuaciones diferenciales en física (estructura estelar
+  con la ecuación TOV, proyectil con fricción del aire, ecuación de
+  Schrödinger) y los problemas a resolver —
+  [unidad 13](unidades/13_problemas_de_valor_inicial/)
+- Problemas de valor inicial: Euler hacia adelante y hacia atrás,
+  error local y global, estabilidad, Runge–Kutta de segundo y cuarto
+  orden, rigidez, paso adaptativo y sistemas de ecuaciones —
+  [unidad 13](unidades/13_problemas_de_valor_inicial/)
+- Práctica: [práctica 7](practicas/practica7/practica_07.md)
+  (osciladores armónicos, el péndulo no lineal y depredador y presa)
+- Problemas de valores en la frontera *(pendiente)*
+- Problemas de eigenvalores *(pendiente)*
+- Ecuaciones diferenciales parciales *(pendiente)*
+- **Proyecto:** la ecuación de Poisson en dos dimensiones *(pendiente)*
 
 ## Bibliografía
 
